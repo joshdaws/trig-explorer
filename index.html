@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trig Explorer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f172a; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+    header { padding: 24px 32px 16px; border-bottom: 1px solid #1e293b; }
+    header h1 { font-size: 1.8rem; font-weight: 700; color: #f8fafc; }
+    header p { font-size: 0.95rem; color: #64748b; margin-top: 4px; }
+    .tabs { display: flex; gap: 2px; padding: 16px 32px 0; border-bottom: 1px solid #1e293b; overflow-x: auto; }
+    .tab { padding: 10px 20px; border: none; background: none; color: #64748b; font-size: 0.9rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.2s; }
+    .tab:hover { color: #94a3b8; }
+    .tab.active { color: #f8fafc; border-bottom-color: #6366f1; }
+    .panel { display: none; padding: 24px 32px; }
+    .panel.active { display: block; }
+    .uc-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; max-width: 1100px; }
+    @media (max-width: 800px) { .uc-layout { grid-template-columns: 1fr; } }
+    #ucCanvas { width: 100%; max-width: 520px; aspect-ratio: 1; cursor: grab; border-radius: 12px; background: #0d1b2a; display: block; }
+    #ucCanvas:active { cursor: grabbing; }
+    .uc-sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .angle-control { background: #1e293b; border-radius: 10px; padding: 16px; }
+    .angle-control label { font-size: 0.8rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px; }
+    .angle-display { font-size: 2rem; font-weight: 700; color: #f59e0b; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; margin-top: 8px; accent-color: #f59e0b; }
+    .trig-values { display: flex; flex-direction: column; gap: 8px; }
+    .trig-card { background: #1e293b; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .trig-card .label { font-size: 1rem; font-weight: 600; }
+    .trig-card .value { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .trig-card .desc { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+    .sin-color { color: #ef4444; }
+    .cos-color { color: #3b82f6; }
+    .tan-color { color: #10b981; }
+    .explain-box { background: #1e293b; border-radius: 10px; padding: 14px 16px; font-size: 0.85rem; line-height: 1.6; color: #94a3b8; }
+    .explain-box b { color: #e2e8f0; }
+    .rt-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1100px; }
+    @media (max-width: 800px) { .rt-layout { grid-template-columns: 1fr; } }
+    .sohcah { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .soh-card { background: #1e293b; border-radius: 10px; padding: 14px 18px; border-left: 3px solid; }
+    .soh-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .soh-card p { font-size: 0.85rem; color: #94a3b8; }
+    .soh-card.sin { border-color: #ef4444; }
+    .soh-card.sin h3 { color: #ef4444; }
+    .soh-card.cos { border-color: #3b82f6; }
+    .soh-card.cos h3 { color: #3b82f6; }
+    .soh-card.tan { border-color: #10b981; }
+    .soh-card.tan h3 { color: #10b981; }
+    #triCanvas { width: 100%; max-width: 400px; aspect-ratio: 1.2; display: block; background: #0d1b2a; border-radius: 12px; }
+    .solver { background: #1e293b; border-radius: 10px; padding: 18px; }
+    .solver h3 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: #e2e8f0; }
+    .solver-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .input-group label { font-size: 0.75rem; color: #64748b; display: block; margin-bottom: 4px; }
+    .input-group input { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; color: #e2e8f0; font-size: 0.9rem; }
+    .btn { background: #6366f1; color: white; border: none; border-radius: 8px; padding: 10px 20px; font-size: 0.9rem; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn:hover { background: #4f46e5; }
+    .steps { margin-top: 12px; font-size: 0.85rem; line-height: 1.8; color: #94a3b8; }
+    .waves-layout { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; }
+    #waveCanvas { width: 100%; height: 320px; background: #0d1b2a; border-radius: 12px; display: block; }
+    .wave-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .toggle-btn { border: 1px solid; background: transparent; border-radius: 20px; padding: 6px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .toggle-btn.sin-t { border-color: #ef4444; color: #ef4444; }
+    .toggle-btn.sin-t.on { background: #ef4444; color: white; }
+    .toggle-btn.cos-t { border-color: #3b82f6; color: #3b82f6; }
+    .toggle-btn.cos-t.on { background: #3b82f6; color: white; }
+    .toggle-btn.tan-t { border-color: #10b981; color: #10b981; }
+    .toggle-btn.tan-t.on { background: #10b981; color: white; }
+    .wave-angle-display { font-size: 1.5rem; font-weight: 700; color: #f59e0b; font-variant-numeric: tabular-nums; }
+    .wave-values { display: flex; gap: 16px; flex-wrap: wrap; }
+    .wv { font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .wave-explainer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 700px) { .wave-explainer { grid-template-columns: 1fr; } }
+    .wave-fact { background: #1e293b; border-radius: 10px; padding: 14px; font-size: 0.83rem; color: #94a3b8; line-height: 1.6; }
+    .wave-fact b { color: #e2e8f0; }
+    .rw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 1100px; }
+    .problem-card { background: #1e293b; border-radius: 12px; padding: 20px; }
+    .problem-card h3 { font-size: 1rem; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
+    .problem-card p { font-size: 0.85rem; color: #64748b; margin-bottom: 14px; }
+    .problem-inputs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .pi-row { display: flex; align-items: center; gap: 8px; }
+    .pi-row label { font-size: 0.82rem; color: #64748b; white-space: nowrap; min-width: 100px; }
+    .pi-row input { flex: 1; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 7px 10px; color: #e2e8f0; font-size: 0.9rem; }
+    .pi-row .unit { font-size: 0.8rem; color: #475569; }
+    .solve-btn { background: #6366f1; color: white; border: none; border-radius: 8px; padding: 9px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; width: 100%; }
+    .solve-btn:hover { background: #4f46e5; }
+    .answer { margin-top: 12px; background: #0f172a; border-radius: 8px; padding: 12px; font-size: 0.83rem; line-height: 1.8; color: #94a3b8; display: none; }
+    .answer.show { display: block; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Trig Explorer</h1>
+  <p>Sin, Cos, and Tan — visualized, explained, applied</p>
+</header>
+<div class="tabs">
+  <button class="tab active" data-tab="circle">Unit Circle</button>
+  <button class="tab" data-tab="triangles">Right Triangles</button>
+  <button class="tab" data-tab="waves">The Waves</button>
+  <button class="tab" data-tab="realworld">Real World</button>
+</div>
+
+<div class="panel active" id="tab-circle">
+  <div class="uc-layout">
+    <div><canvas id="ucCanvas"></canvas></div>
+    <div class="uc-sidebar">
+      <div class="angle-control">
+        <label>Angle</label>
+        <div class="angle-display" id="angleDisplay">45&deg;</div>
+        <div style="font-size:0.8rem;color:#64748b;margin-top:2px;" id="radDisplay"></div>
+        <input type="range" id="angleSlider" min="0" max="360" value="45" step="1">
+        <div style="font-size:0.75rem;color:#475569;margin-top:4px;">drag the slider or the dot on the circle</div>
+      </div>
+      <div class="trig-values">
+        <div class="trig-card">
+          <div><div class="label sin-color">sin(&theta;)</div><div class="desc">opposite / hypotenuse = y-coord</div></div>
+          <div class="value sin-color" id="sinVal">0.707</div>
+        </div>
+        <div class="trig-card">
+          <div><div class="label cos-color">cos(&theta;)</div><div class="desc">adjacent / hypotenuse = x-coord</div></div>
+          <div class="value cos-color" id="cosVal">0.707</div>
+        </div>
+        <div class="trig-card">
+          <div><div class="label tan-color">tan(&theta;)</div><div class="desc">opposite / adjacent = sin/cos</div></div>
+          <div class="value tan-color" id="tanVal">1.000</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        <b>The big idea:</b> A circle with radius 1 centered at the origin.
+        Draw a line at angle &theta; from center to edge.
+        That point is <span style="color:#3b82f6">(cos&theta;, sin&theta;)</span>.
+        Every trig identity follows from this one picture.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-triangles">
+  <div class="rt-layout">
+    <div>
+      <div class="sohcah">
+        <div class="soh-card sin">
+          <h3>SOH &mdash; sin(&theta;) = Opposite / Hypotenuse</h3>
+          <p>The side opposite your angle divided by the longest side. How much vertical reach does the angle give you?</p>
+        </div>
+        <div class="soh-card cos">
+          <h3>CAH &mdash; cos(&theta;) = Adjacent / Hypotenuse</h3>
+          <p>The side next to your angle divided by the hypotenuse. How much horizontal reach?</p>
+        </div>
+        <div class="soh-card tan">
+          <h3>TOA &mdash; tan(&theta;) = Opposite / Adjacent</h3>
+          <p>Ratio of vertical to horizontal. It&rsquo;s the slope of the line. tan = sin/cos.</p>
+        </div>
+      </div>
+      <div class="solver">
+        <h3>Triangle Solver</h3>
+        <p style="font-size:0.82rem;color:#64748b;margin-bottom:10px;">Enter angle + one side, get the rest.</p>
+        <div class="solver-grid">
+          <div class="input-group"><label>Angle &theta; (&deg;)</label><input type="number" id="triAngle" placeholder="e.g. 35" min="1" max="89"></div>
+          <div class="input-group"><label>Hypotenuse</label><input type="number" id="triHyp" placeholder="e.g. 10" min="0.01"></div>
+          <div class="input-group"><label>Opposite</label><input type="number" id="triOpp" placeholder="e.g. 6" min="0.01"></div>
+        </div>
+        <button class="btn" id="triSolveBtn">Solve</button>
+        <div class="steps" id="triSteps"></div>
+      </div>
+    </div>
+    <div>
+      <canvas id="triCanvas"></canvas>
+      <div class="explain-box" style="margin-top:12px;">
+        <b>Which function do I use?</b><br><br>
+        Angle + hyp &rarr; opposite? &rarr; <span class="sin-color">sin</span><br>
+        Angle + hyp &rarr; adjacent? &rarr; <span class="cos-color">cos</span><br>
+        Angle + adjacent &rarr; opposite? &rarr; <span class="tan-color">tan</span><br>
+        Two sides &rarr; angle? &rarr; sin&sup;;&minus;&sup1;, cos&sup;;&minus;&sup1;, or tan&sup;;&minus;&sup1;
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-waves">
+  <div class="waves-layout">
+    <div class="wave-controls">
+      <button class="toggle-btn sin-t on" id="btn-sin">sin</button>
+      <button class="toggle-btn cos-t on" id="btn-cos">cos</button>
+      <button class="toggle-btn tan-t" id="btn-tan">tan</button>
+      <div style="margin-left:12px;">
+        <div class="wave-angle-display" id="waveAngle">45&deg;</div>
+      </div>
+      <div class="wave-values">
+        <div class="wv sin-color" id="wSin">sin = 0.707</div>
+        <div class="wv cos-color" id="wCos">cos = 0.707</div>
+        <div class="wv tan-color" id="wTan">tan = 1.000</div>
+      </div>
+    </div>
+    <canvas id="waveCanvas"></canvas>
+    <input type="range" id="waveSlider" min="0" max="360" value="45" step="1" style="accent-color:#f59e0b;">
+    <div class="wave-explainer">
+      <div class="wave-fact"><b>Why a wave?</b> As you walk around the unit circle, the y-coordinate (sin) rises and falls smoothly. One full loop = one complete wave. That's literally where "sine wave" comes from.</div>
+      <div class="wave-fact"><b>sin vs cos:</b> They're the same wave, just shifted 90&deg;. cos(&theta;) = sin(&theta; + 90&deg;). When sin peaks, cos is crossing zero.</div>
+      <div class="wave-fact"><b>Why tan blows up:</b> tan = sin/cos. At 90&deg; and 270&deg;, cos = 0. Division by zero &rarr; infinity. Those vertical spikes are mathematically real, not errors.</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="tab-realworld">
+  <div class="rw-grid">
+    <div class="problem-card">
+      <h3>Tree Height from Shadow</h3>
+      <p>You know the shadow length and sun's angle. How tall is the tree?</p>
+      <canvas id="p1Canvas" width="300" height="140" style="width:100%;background:#0d1b2a;border-radius:8px;margin-bottom:12px;"></canvas>
+      <div class="problem-inputs">
+        <div class="pi-row"><label>Sun angle (&theta;):</label><input type="number" id="p1Angle" value="35" min="1" max="89"><span class="unit">&deg;</span></div>
+        <div class="pi-row"><label>Shadow length:</label><input type="number" id="p1Shadow" value="20" min="0.1"><span class="unit">ft</span></div>
+      </div>
+      <button class="solve-btn" id="p1Btn">Calculate Height</button>
+      <div class="answer" id="p1Ans"></div>
+    </div>
+    <div class="problem-card">
+      <h3>Ramp Angle</h3>
+      <p>A ramp is a certain length and rises a certain height. What angle does it make?</p>
+      <canvas id="p2Canvas" width="300" height="140" style="width:100%;background:#0d1b2a;border-radius:8px;margin-bottom:12px;"></canvas>
+      <div class="problem-inputs">
+        <div class="pi-row"><label>Ramp length:</label><input type="number" id="p2Hyp" value="15" min="0.1"><span class="unit">ft</span></div>
+        <div class="pi-row"><label>Rise (height):</label><input type="number" id="p2Rise" value="4" min="0.1"><span class="unit">ft</span></div>
+      </div>
+      <button class="solve-btn" id="p2Btn">Find Angle</button>
+      <div class="answer" id="p2Ans"></div>
+    </div>
+    <div class="problem-card">
+      <h3>Building Height</h3>
+      <p>Stand some distance from a building, look up at the top. The angle of elevation gives you the height.</p>
+      <canvas id="p3Canvas" width="300" height="140" style="width:100%;background:#0d1b2a;border-radius:8px;margin-bottom:12px;"></canvas>
+      <div class="problem-inputs">
+        <div class="pi-row"><label>Distance away:</label><input type="number" id="p3Dist" value="100" min="0.1"><span class="unit">ft</span></div>
+        <div class="pi-row"><label>Angle of elevation:</label><input type="number" id="p3Angle" value="60" min="1" max="89"><span class="unit">&deg;</span></div>
+      </div>
+      <button class="solve-btn" id="p3Btn">Calculate Height</button>
+      <div class="answer" id="p3Ans"></div>
+    </div>
+    <div class="problem-card">
+      <h3>Cable Wire Length</h3>
+      <p>A support cable anchors at the ground and runs to a point on a tower. How long is the cable?</p>
+      <canvas id="p4Canvas" width="300" height="140" style="width:100%;background:#0d1b2a;border-radius:8px;margin-bottom:12px;"></canvas>
+      <div class="problem-inputs">
+        <div class="pi-row"><label>Tower height:</label><input type="number" id="p4Height" value="80" min="0.1"><span class="unit">ft</span></div>
+        <div class="pi-row"><label>Cable angle:</label><input type="number" id="p4Angle" value="55" min="1" max="89"><span class="unit">&deg;</span></div>
+      </div>
+      <button class="solve-btn" id="p4Btn">Find Cable Length</button>
+      <div class="answer" id="p4Ans"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var angle = 45;
+var showSin = true, showCos = true, showTan = false;
+var d2r = function(d) { return d * Math.PI / 180; };
+var r2d = function(r) { return r * 180 / Math.PI; };
+
+function fmt(n, d) {
+  d = d === undefined ? 3 : d;
+  if (!isFinite(n) || Math.abs(n) > 999) return '\u221e';
+  return n.toFixed(d);
+}
+
+function fmtRad(deg) {
+  var c = [[0,'0'],[30,'\u03c0/6'],[45,'\u03c0/4'],[60,'\u03c0/3'],[90,'\u03c0/2'],
+    [120,'2\u03c0/3'],[135,'3\u03c0/4'],[150,'5\u03c0/6'],[180,'\u03c0'],
+    [210,'7\u03c0/6'],[225,'5\u03c0/4'],[240,'4\u03c0/3'],[270,'3\u03c0/2'],
+    [300,'5\u03c0/3'],[315,'7\u03c0/4'],[330,'11\u03c0/6'],[360,'2\u03c0']];
+  for (var i = 0; i < c.length; i++) { if (Math.abs(deg - c[i][0]) < 1) return c[i][1] + ' rad'; }
+  return fmt(d2r(deg), 3) + ' rad';
+}
+
+function el(id) { return document.getElementById(id); }
+function setText(id, v) { el(id).textContent = v; }
+
+function updateAll() {
+  var rad = d2r(angle);
+  var s = Math.sin(rad), c = Math.cos(rad), t = Math.tan(rad);
+  setText('angleDisplay', angle + '\u00b0');
+  el('radDisplay').textContent = fmtRad(angle);
+  el('angleSlider').value = angle;
+  setText('sinVal', fmt(s));
+  setText('cosVal', fmt(c));
+  setText('tanVal', fmt(t));
+  setText('waveAngle', angle + '\u00b0');
+  el('waveSlider').value = angle;
+  setText('wSin', 'sin = ' + fmt(s));
+  setText('wCos', 'cos = ' + fmt(c));
+  setText('wTan', 'tan = ' + (Math.abs(t) > 99 ? '\u221e' : fmt(t)));
+  drawUnitCircle();
+  drawWaves();
+}
+
+function setupCanvas(canvas) {
+  var dpr = window.devicePixelRatio || 1;
+  var rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  var ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx: ctx, w: rect.width, h: rect.height };
+}
+
+var ucCanvas = el('ucCanvas');
+
+function drawUnitCircle() {
+  var setup = setupCanvas(ucCanvas);
+  var ctx = setup.ctx, w = setup.w, h = setup.h;
+  var cx = w/2, cy = h/2;
+  var r = Math.min(w, h) * 0.38;
+  var rad = d2r(angle);
+  var px = cx + r * Math.cos(rad);
+  var py = cy - r * Math.sin(rad);
+  var s = Math.sin(rad), c = Math.cos(rad);
+
+  ctx.clearRect(0, 0, w, h);
+
+  // grid
+  ctx.strokeStyle = '#1a2744'; ctx.lineWidth = 1;
+  for (var i = -5; i <= 5; i++) {
+    if (i === 0) continue;
+    ctx.beginPath(); ctx.moveTo(cx + i*r/4, 0); ctx.lineTo(cx + i*r/4, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, cy + i*r/4); ctx.lineTo(w, cy + i*r/4); ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(12, cy); ctx.lineTo(w-12, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, h-12); ctx.stroke();
+
+  // axis labels
+  ctx.fillStyle = '#475569'; ctx.font = '11px sans-serif';
+  ctx.fillText('1', cx+r+4, cy-6); ctx.fillText('-1', cx-r-18, cy-6);
+  ctx.fillText('1', cx+4, cy-r-4); ctx.fillText('-1', cx+4, cy+r+12);
+
+  // tick marks at quadrants
+  var tdegs = [0,90,180,270];
+  for (var ti = 0; ti < tdegs.length; ti++) {
+    var tr = d2r(tdegs[ti]);
+    var tx = cx + r*Math.cos(tr), ty2 = cy - r*Math.sin(tr);
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.arc(tx, ty2, 3, 0, 2*Math.PI); ctx.fill();
+  }
+
+  // unit circle
+  ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2*Math.PI); ctx.stroke();
+
+  // angle arc
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, 28, 0, -rad, rad < 0); ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 13px sans-serif';
+  var mid = rad/2;
+  ctx.fillText('\u03b8', cx + 42*Math.cos(-mid) - 4, cy + 42*Math.sin(-mid) + 4);
+
+  // cos line (blue)
+  ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+  ctx.fillStyle = '#3b82f6'; ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('cos\u03b8=' + fmt(c, 2), (cx+px)/2 - 24, cy + (s >= 0 ? 16 : -6));
+
+  // sin line (red)
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+  ctx.fillStyle = '#ef4444'; ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('sin\u03b8=' + fmt(s, 2), c >= 0 ? px+6 : px-66, (cy+py)/2+4);
+
+  // hypotenuse (purple dashed)
+  ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2;
+  ctx.setLineDash([6, 3]);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // right angle box
+  var sq = 8;
+  var sqH = c >= 0 ? -1 : 1;
+  var sqV = s >= 0 ? 1 : -1;
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(px + sq*sqH, cy); ctx.lineTo(px + sq*sqH, cy + sq*sqV); ctx.lineTo(px, cy + sq*sqV);
+  ctx.stroke();
+
+  // dot
+  ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(px, py, 9, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+
+  // coord label
+  ctx.fillStyle = '#e2e8f0'; ctx.font = '11px sans-serif';
+  ctx.fillText('(' + fmt(c,2) + ', ' + fmt(s,2) + ')', c >= 0 ? px+12 : px-90, s >= 0 ? py-10 : py+18);
+
+  // quadrant info
+  var q = angle < 90 ? 1 : angle < 180 ? 2 : angle < 270 ? 3 : 4;
+  var qInfo = ['','Q1: sin+,cos+,tan+','Q2: sin+,cos\u2212,tan\u2212','Q3: sin\u2212,cos\u2212,tan+','Q4: sin\u2212,cos+,tan\u2212'];
+  ctx.fillStyle = '#334155'; ctx.font = '10px sans-serif';
+  ctx.fillText(qInfo[q], 10, h-10);
+}
+
+// drag
+var dragging = false;
+function angleFrom(e, canvas) {
+  var rect = canvas.getBoundingClientRect();
+  var cx = e.touches ? e.touches[0].clientX : e.clientX;
+  var cy2 = e.touches ? e.touches[0].clientY : e.clientY;
+  var x = cx - rect.left - rect.width/2;
+  var y = -(cy2 - rect.top - rect.height/2);
+  var a = Math.round(r2d(Math.atan2(y, x)));
+  if (a < 0) a += 360;
+  return a;
+}
+ucCanvas.addEventListener('mousedown', function(e) { dragging = true; angle = angleFrom(e, ucCanvas); updateAll(); });
+ucCanvas.addEventListener('mousemove', function(e) { if (dragging) { angle = angleFrom(e, ucCanvas); updateAll(); } });
+ucCanvas.addEventListener('mouseup', function() { dragging = false; });
+ucCanvas.addEventListener('touchstart', function(e) { e.preventDefault(); angle = angleFrom(e, ucCanvas); updateAll(); }, {passive:false});
+ucCanvas.addEventListener('touchmove', function(e) { e.preventDefault(); angle = angleFrom(e, ucCanvas); updateAll(); }, {passive:false});
+el('angleSlider').addEventListener('input', function(e) { angle = +e.target.value; updateAll(); });
+el('waveSlider').addEventListener('input', function(e) { angle = +e.target.value; updateAll(); });
+
+// TAB SWITCHING
+document.querySelectorAll('.tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+    tab.classList.add('active');
+    el('tab-' + tab.dataset.tab).classList.add('active');
+    setTimeout(function() {
+      if (tab.dataset.tab === 'waves') drawWaves();
+      if (tab.dataset.tab === 'triangles') drawTriangle(45, 10);
+      if (tab.dataset.tab === 'realworld') drawAllScenes();
+    }, 50);
+  });
+});
+
+// TRIANGLE
+function drawTriangle(a, hyp) {
+  var canvas = el('triCanvas');
+  var setup = setupCanvas(canvas);
+  var ctx = setup.ctx, W = setup.w, H = setup.h;
+  var rad = d2r(a);
+  var opp = hyp * Math.sin(rad);
+  var adj = hyp * Math.cos(rad);
+  var pad = 40;
+  var scale = Math.min((W-pad*2)/adj, (H-pad*2)/opp);
+  var bx = pad, by = H-pad;
+  var tx = pad + adj*scale, ty = H-pad;
+  var qx = pad, qy = H-pad - opp*scale;
+
+  ctx.clearRect(0,0,W,H);
+
+  // fill
+  ctx.fillStyle = '#1a2744';
+  ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(tx,ty); ctx.lineTo(qx,qy); ctx.closePath(); ctx.fill();
+
+  // right angle box
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(bx+10,by); ctx.lineTo(bx+10,by-10); ctx.lineTo(bx,by-10); ctx.stroke();
+
+  // sides
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#a855f7'; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(qx,qy); ctx.stroke();
+  ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(qx,qy); ctx.lineTo(tx,ty); ctx.stroke();
+  ctx.strokeStyle = '#3b82f6'; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(tx,ty); ctx.stroke();
+
+  ctx.font = '12px sans-serif';
+  ctx.fillStyle = '#a855f7';
+  ctx.fillText('hyp=' + fmt(hyp,1), (bx+qx)/2 - 44, (by+qy)/2);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillText('opp=' + fmt(opp,1), tx+6, (qy+ty)/2 + 4);
+  ctx.fillStyle = '#3b82f6';
+  ctx.fillText('adj=' + fmt(adj,1), (bx+tx)/2 - 20, ty+18);
+
+  // angle arc
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(bx, by, 22, -rad, 0); ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(a + '\u00b0', bx + 26, by - 6);
+}
+
+function buildSteps(html) {
+  var div = el('triSteps');
+  while (div.firstChild) { div.removeChild(div.firstChild); }
+  var wrapper = document.createElement('div');
+  wrapper.style.lineHeight = '1.8';
+  wrapper.style.fontSize = '0.85rem';
+  wrapper.style.color = '#94a3b8';
+  wrapper.style.marginTop = '12px';
+  wrapper.textContent = html;
+  div.appendChild(wrapper);
+}
+
+el('triSolveBtn').addEventListener('click', function() {
+  var a = parseFloat(el('triAngle').value);
+  var hyp = parseFloat(el('triHyp').value);
+  var opp = parseFloat(el('triOpp').value);
+  var div = el('triSteps');
+  while (div.firstChild) { div.removeChild(div.firstChild); }
+
+  function line(text, bold) {
+    var p = document.createElement('div');
+    if (bold) { p.style.color = '#f8fafc'; p.style.fontWeight = '700'; }
+    else { p.style.color = '#94a3b8'; }
+    p.textContent = text;
+    div.appendChild(p);
+  }
+
+  if (a && hyp) {
+    var rad2 = d2r(a);
+    var o = hyp * Math.sin(rad2), adj = hyp * Math.cos(rad2);
+    line('Given: \u03b8 = ' + a + '\u00b0, Hypotenuse = ' + hyp, true);
+    line('Opposite = hyp \u00d7 sin(' + a + '\u00b0) = ' + fmt(hyp) + ' \u00d7 ' + fmt(Math.sin(rad2),3) + ' = ' + fmt(o,2));
+    line('Adjacent = hyp \u00d7 cos(' + a + '\u00b0) = ' + fmt(hyp) + ' \u00d7 ' + fmt(Math.cos(rad2),3) + ' = ' + fmt(adj,2));
+    drawTriangle(Math.max(1, Math.min(89, a)), hyp);
+  } else if (a && opp) {
+    var rad3 = d2r(a);
+    var h = opp / Math.sin(rad3), adj2 = opp / Math.tan(rad3);
+    line('Given: \u03b8 = ' + a + '\u00b0, Opposite = ' + opp, true);
+    line('sin(\u03b8) = opp/hyp \u2192 Hyp = ' + fmt(opp) + ' / sin(' + a + '\u00b0) = ' + fmt(h,2));
+    line('Adjacent = opp / tan(' + a + '\u00b0) = ' + fmt(adj2,2));
+    drawTriangle(Math.max(1, Math.min(89, a)), h);
+  } else if (hyp && opp) {
+    var sinA = opp / hyp;
+    if (sinA > 1) { line('Check values: opposite cannot exceed hypotenuse.'); return; }
+    var a2 = r2d(Math.asin(sinA));
+    var adj3 = Math.sqrt(hyp*hyp - opp*opp);
+    line('Given: Hypotenuse = ' + hyp + ', Opposite = ' + opp, true);
+    line('sin(\u03b8) = ' + fmt(opp) + '/' + fmt(hyp) + ' = ' + fmt(sinA,3));
+    line('\u03b8 = sin\u207b\u00b9(' + fmt(sinA,3) + ') = ' + fmt(a2,1) + '\u00b0');
+    line('Adjacent = \u221a(hyp\u00b2 \u2212 opp\u00b2) = ' + fmt(adj3,2));
+    drawTriangle(Math.max(1, Math.min(89, Math.round(a2))), hyp);
+  } else {
+    line('Enter angle + one side, or two sides.');
+  }
+});
+
+// WAVES
+el('btn-sin').addEventListener('click', function() { showSin = !showSin; el('btn-sin').classList.toggle('on', showSin); drawWaves(); });
+el('btn-cos').addEventListener('click', function() { showCos = !showCos; el('btn-cos').classList.toggle('on', showCos); drawWaves(); });
+el('btn-tan').addEventListener('click', function() { showTan = !showTan; el('btn-tan').classList.toggle('on', showTan); drawWaves(); });
+
+function drawWaves() {
+  var canvas = el('waveCanvas');
+  var setup = setupCanvas(canvas);
+  var ctx = setup.ctx, W = setup.w, H = setup.h;
+  var padL = 42, padR = 16, padT = 20, padB = 32;
+  var gW = W - padL - padR, gH = H - padT - padB;
+  var cy = padT + gH/2;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // grid lines
+  ctx.strokeStyle = '#1a2744'; ctx.lineWidth = 1;
+  var yVals = [-1, -0.5, 0.5, 1];
+  for (var yi = 0; yi < yVals.length; yi++) {
+    var yy = cy - yVals[yi] * (gH/2.5);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W-padR, yy); ctx.stroke();
+    ctx.fillStyle = '#334155'; ctx.font = '10px sans-serif';
+    ctx.fillText(yVals[yi], 4, yy+4);
+  }
+  var xDegs = [90, 180, 270, 360];
+  for (var xi = 0; xi < xDegs.length; xi++) {
+    var xx = padL + (xDegs[xi]/360)*gW;
+    ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, H-padB); ctx.stroke();
+    ctx.fillStyle = '#334155'; ctx.font = '10px sans-serif';
+    ctx.fillText(xDegs[xi] + '\u00b0', xx - 12, H - padB + 14);
+  }
+
+  // x axis
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(W-padR, cy); ctx.stroke();
+
+  function plotCurve(fn, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+    var started = false;
+    for (var deg = 0; deg <= 360; deg += 0.5) {
+      var x = padL + (deg/360)*gW;
+      var v = fn(d2r(deg));
+      if (!isFinite(v) || Math.abs(v) > 10) { if (started) ctx.stroke(); started = false; continue; }
+      var y = cy - v*(gH/2.5);
+      if (!started) { ctx.beginPath(); ctx.moveTo(x,y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    if (started) ctx.stroke();
+  }
+
+  if (showTan) plotCurve(Math.tan, '#10b981');
+  if (showCos) plotCurve(Math.cos, '#3b82f6');
+  if (showSin) plotCurve(Math.sin, '#ef4444');
+
+  // marker
+  var rad = d2r(angle);
+  var mx = padL + (angle/360)*gW;
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, H-padB); ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (showSin) { ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(mx, cy - Math.sin(rad)*(gH/2.5), 6, 0, 2*Math.PI); ctx.fill(); }
+  if (showCos) { ctx.fillStyle='#3b82f6'; ctx.beginPath(); ctx.arc(mx, cy - Math.cos(rad)*(gH/2.5), 6, 0, 2*Math.PI); ctx.fill(); }
+}
+
+// REAL WORLD SCENES
+function drawScene(id, fn) {
+  var c = el(id);
+  if (!c) return;
+  var dpr = window.devicePixelRatio || 1;
+  var r = c.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  var ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  fn(ctx, r.width, r.height);
+}
+
+function drawAllScenes() {
+  drawScene('p1Canvas', function(ctx, W, H) {
+    var gY = H-18;
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(10,gY); ctx.lineTo(W-10,gY); ctx.stroke();
+    // sun
+    ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(W-28, 18, 8, 0, 2*Math.PI); ctx.fill();
+    // tree
+    ctx.strokeStyle='#64748b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(W*0.38, gY); ctx.lineTo(W*0.38, gY-H*0.55); ctx.stroke();
+    ctx.fillStyle='#166534'; ctx.beginPath(); ctx.arc(W*0.38, gY-H*0.55, 16, 0, 2*Math.PI); ctx.fill();
+    // shadow
+    ctx.strokeStyle='#3b82f6'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(W*0.38, gY); ctx.lineTo(W*0.38+W*0.28, gY); ctx.stroke();
+    ctx.fillStyle='#3b82f6'; ctx.font='11px sans-serif'; ctx.fillText('shadow', W*0.38+W*0.05, gY+14);
+    // angle arc
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(W*0.38+W*0.28, gY, 18, Math.PI, Math.PI*1.42); ctx.stroke();
+    ctx.fillStyle='#f59e0b'; ctx.font='bold 11px sans-serif'; ctx.fillText('\u03b8', W*0.38+W*0.28-30, gY-8);
+    // height
+    ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(W*0.38-10, gY); ctx.lineTo(W*0.38-10, gY-H*0.55); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.font='11px sans-serif'; ctx.fillText('h=?', W*0.38-38, gY-H*0.27);
+  });
+
+  drawScene('p2Canvas', function(ctx, W, H) {
+    var gY = H-18;
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(10,gY); ctx.lineTo(W-10,gY); ctx.stroke();
+    var x1=W*0.12, x2=W*0.78, rise=H*0.58;
+    ctx.strokeStyle='#a855f7'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x1,gY); ctx.lineTo(x2,gY-rise); ctx.stroke();
+    ctx.fillStyle='#a855f7'; ctx.font='11px sans-serif'; ctx.fillText('length', (x1+x2)/2-22, (gY+gY-rise)/2-6);
+    ctx.strokeStyle='#ef4444'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x2,gY); ctx.lineTo(x2,gY-rise); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.font='11px sans-serif'; ctx.fillText('rise', x2+6, gY-rise/2);
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x1, gY, 20, -Math.atan2(rise, x2-x1), 0); ctx.stroke();
+    ctx.fillStyle='#f59e0b'; ctx.font='bold 11px sans-serif'; ctx.fillText('\u03b8=?', x1+24, gY-7);
+  });
+
+  drawScene('p3Canvas', function(ctx, W, H) {
+    var gY = H-18;
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(10,gY); ctx.lineTo(W-10,gY); ctx.stroke();
+    var pX=W*0.12, bX=W*0.82, bH=H*0.68;
+    ctx.fillStyle='#1e3a5f'; ctx.fillRect(bX-14, gY-bH, 28, bH);
+    ctx.strokeStyle='#3b82f6'; ctx.lineWidth=1.5; ctx.strokeRect(bX-14, gY-bH, 28, bH);
+    ctx.fillStyle='#64748b'; ctx.beginPath(); ctx.arc(pX, gY-12, 6, 0, 2*Math.PI); ctx.fill();
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pX, gY-12); ctx.lineTo(bX, gY-bH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(pX, gY-12, 18, -Math.atan2(bH-12, bX-pX), 0); ctx.stroke();
+    ctx.fillStyle='#f59e0b'; ctx.font='bold 11px sans-serif'; ctx.fillText('\u03b8', pX+20, gY-20);
+    ctx.strokeStyle='#3b82f6'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(pX, gY+3); ctx.lineTo(bX, gY+3); ctx.stroke();
+    ctx.fillStyle='#3b82f6'; ctx.font='11px sans-serif'; ctx.fillText('distance', (pX+bX)/2-22, gY+15);
+    ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(bX+16, gY); ctx.lineTo(bX+16, gY-bH); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.font='11px sans-serif'; ctx.fillText('h=?', bX+18, gY-bH/2);
+  });
+
+  drawScene('p4Canvas', function(ctx, W, H) {
+    var gY = H-18;
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(10,gY); ctx.lineTo(W-10,gY); ctx.stroke();
+    var tX=W*0.55, tH=H*0.72;
+    ctx.strokeStyle='#475569'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(tX,gY); ctx.lineTo(tX,gY-tH); ctx.stroke();
+    for (var ii=1; ii<=3; ii++) { ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(tX-8,gY-tH*ii/4); ctx.lineTo(tX+8,gY-tH*ii/4); ctx.stroke(); }
+    var aX=W*0.12;
+    ctx.strokeStyle='#10b981'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(aX,gY); ctx.lineTo(tX,gY-tH); ctx.stroke();
+    ctx.fillStyle='#10b981'; ctx.font='11px sans-serif'; ctx.fillText('cable=?', (aX+tX)/2-26, (gY+gY-tH)/2-6);
+    ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(tX+12,gY); ctx.lineTo(tX+12,gY-tH); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.font='11px sans-serif'; ctx.fillText('h', tX+14, gY-tH/2);
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(aX, gY, 20, -Math.atan2(tH, tX-aX), 0); ctx.stroke();
+    ctx.fillStyle='#f59e0b'; ctx.font='bold 11px sans-serif'; ctx.fillText('\u03b8', aX+23, gY-8);
+  });
+}
+
+function showAnswer(id, lines) {
+  var div = el(id);
+  while (div.firstChild) { div.removeChild(div.firstChild); }
+  lines.forEach(function(line) {
+    var p = document.createElement('div');
+    if (line.bold) { p.style.color = '#f8fafc'; p.style.fontWeight = '700'; p.style.fontSize = '1rem'; }
+    else { p.style.color = '#94a3b8'; }
+    p.textContent = line.text;
+    div.appendChild(p);
+  });
+  div.classList.add('show');
+  div.style.display = 'block';
+}
+
+el('p1Btn').addEventListener('click', function() {
+  var theta = parseFloat(el('p1Angle').value), shadow = parseFloat(el('p1Shadow').value);
+  if (!theta || !shadow) return;
+  var height = shadow * Math.tan(d2r(theta));
+  showAnswer('p1Ans', [
+    {text: 'We know: angle = ' + theta + '\u00b0, shadow (adjacent) = ' + shadow + ' ft'},
+    {text: 'We want: tree height (opposite)'},
+    {text: 'tan(\u03b8) = opposite / adjacent'},
+    {text: '\u2192 height = shadow \u00d7 tan(' + theta + '\u00b0) = ' + shadow + ' \u00d7 ' + fmt(Math.tan(d2r(theta)),4)},
+    {text: 'Height = ' + fmt(height,2) + ' ft', bold: true}
+  ]);
+});
+
+el('p2Btn').addEventListener('click', function() {
+  var length = parseFloat(el('p2Hyp').value), rise = parseFloat(el('p2Rise').value);
+  if (!length || !rise) return;
+  if (rise > length) { showAnswer('p2Ans', [{text: 'Rise cannot exceed ramp length.'}]); return; }
+  var sinA = rise/length, theta = r2d(Math.asin(sinA));
+  var run = Math.sqrt(length*length - rise*rise);
+  showAnswer('p2Ans', [
+    {text: 'We know: hyp = ' + length + ' ft, opposite (rise) = ' + rise + ' ft'},
+    {text: 'sin(\u03b8) = opp/hyp = ' + fmt(rise) + '/' + fmt(length) + ' = ' + fmt(sinA,4)},
+    {text: '\u03b8 = sin\u207b\u00b9(' + fmt(sinA,4) + ')'},
+    {text: 'Angle = ' + fmt(theta,2) + '\u00b0', bold: true},
+    {text: 'Horizontal run = ' + fmt(run,2) + ' ft'}
+  ]);
+});
+
+el('p3Btn').addEventListener('click', function() {
+  var dist = parseFloat(el('p3Dist').value), theta = parseFloat(el('p3Angle').value);
+  if (!dist || !theta) return;
+  var height = dist * Math.tan(d2r(theta));
+  showAnswer('p3Ans', [
+    {text: 'We know: distance (adjacent) = ' + dist + ' ft, angle = ' + theta + '\u00b0'},
+    {text: 'We want: building height (opposite)'},
+    {text: 'tan(\u03b8) = opposite / adjacent'},
+    {text: '\u2192 height = distance \u00d7 tan(' + theta + '\u00b0) = ' + dist + ' \u00d7 ' + fmt(Math.tan(d2r(theta)),4)},
+    {text: 'Height = ' + fmt(height,2) + ' ft', bold: true}
+  ]);
+});
+
+el('p4Btn').addEventListener('click', function() {
+  var height = parseFloat(el('p4Height').value), theta = parseFloat(el('p4Angle').value);
+  if (!height || !theta) return;
+  var cable = height / Math.sin(d2r(theta));
+  var run = height / Math.tan(d2r(theta));
+  showAnswer('p4Ans', [
+    {text: 'We know: height (opposite) = ' + height + ' ft, angle = ' + theta + '\u00b0'},
+    {text: 'sin(\u03b8) = opp/hyp \u2192 hyp = opp/sin(\u03b8)'},
+    {text: 'cable = ' + height + ' / sin(' + theta + '\u00b0) = ' + height + ' / ' + fmt(Math.sin(d2r(theta)),4)},
+    {text: 'Cable length = ' + fmt(cable,2) + ' ft', bold: true},
+    {text: 'Anchor distance from base: ' + fmt(run,2) + ' ft'}
+  ]);
+});
+
+// INIT
+window.addEventListener('load', function() {
+  setTimeout(function() { updateAll(); drawAllScenes(); }, 80);
+});
+window.addEventListener('resize', function() { updateAll(); drawWaves(); drawAllScenes(); });
+</script>
+</body>
+</html>
